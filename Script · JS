@@ -1,0 +1,256 @@
+// API base URL
+const API_BASE = 'http://localhost:5000/api';
+
+// DOM Elements
+const studentForm = document.getElementById('studentForm');
+const nameInput = document.getElementById('name');
+const regNumberInput = document.getElementById('regNumber');
+const dobInput = document.getElementById('dob');
+const formMessage = document.getElementById('formMessage');
+const studentsContainer = document.getElementById('studentsContainer');
+const fetchAllBtn = document.getElementById('fetchAllBtn');
+const refreshBtn = document.getElementById('refreshBtn');
+const fetchStatus = document.getElementById('fetchStatus');
+const loadingModal = document.getElementById('loadingModal');
+const loadingText = document.getElementById('loadingText');
+const resultsSummary = document.getElementById('resultsSummary');
+
+// Event Listeners
+studentForm.addEventListener('submit', handleAddStudent);
+fetchAllBtn.addEventListener('click', handleFetchAllResults);
+refreshBtn.addEventListener('click', loadStudents);
+
+// Add Student
+async function handleAddStudent(e) {
+    e.preventDefault();
+    
+    const name = nameInput.value.trim();
+    const regNumber = regNumberInput.value.trim();
+    const dob = dobInput.value.trim();
+    
+    if (!name || !regNumber || !dob) {
+        showMessage(formMessage, 'Please fill all fields', 'error');
+        return;
+    }
+    
+    // Validate DOB format
+    if (!isValidDOB(dob)) {
+        showMessage(formMessage, 'Invalid date format. Use DD/MM/YYYY', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`${API_BASE}/students`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, reg_number: regNumber, dob })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            showMessage(formMessage, `${name} added successfully!`, 'success');
+            studentForm.reset();
+            loadStudents();
+        } else {
+            showMessage(formMessage, data.error || 'Failed to add student', 'error');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showMessage(formMessage, 'Network error. Please try again.', 'error');
+    }
+}
+
+// Load All Students
+async function loadStudents() {
+    try {
+        const response = await fetch(`${API_BASE}/students`);
+        const students = await response.json();
+        
+        if (students.length === 0) {
+            studentsContainer.innerHTML = '<p class="empty-message">No students registered yet. Add one above!</p>';
+            resultsSummary.classList.add('hidden');
+            return;
+        }
+        
+        displayStudents(students);
+    } catch (error) {
+        console.error('Error:', error);
+        studentsContainer.innerHTML = '<p class="empty-message">Error loading students</p>';
+    }
+}
+
+// Display Students
+function displayStudents(students) {
+    studentsContainer.innerHTML = '';
+    
+    students.forEach(student => {
+        const card = createStudentCard(student);
+        studentsContainer.appendChild(card);
+    });
+}
+
+// Create Student Card
+function createStudentCard(student) {
+    const card = document.createElement('div');
+    card.className = 'student-card';
+    card.innerHTML = `
+        <h3>👤 ${student.name}</h3>
+        
+        <div class="status-badge ${student.status}">
+            ${getStatusIcon(student.status)} ${student.status.toUpperCase()}
+        </div>
+        
+        <div class="student-info">
+            <p><strong>Reg No:</strong> ${student.reg_number}</p>
+            <p><strong>DOB:</strong> ${student.dob}</p>
+            ${student.last_checked ? `<p><strong>Last Checked:</strong> ${student.last_checked}</p>` : ''}
+        </div>
+        
+        ${student.result ? `
+            <div class="student-result">
+                <strong>Result:</strong>
+                <p>${JSON.stringify(student.result, null, 2)}</p>
+            </div>
+        ` : ''}
+        
+        <div class="card-actions">
+            <button class="btn btn-info" onclick="fetchSingleResult(${student.id})">Fetch Result</button>
+            <button class="btn btn-danger" onclick="deleteStudent(${student.id})">Delete</button>
+        </div>
+    `;
+    
+    return card;
+}
+
+// Fetch All Results - Main Feature!
+async function handleFetchAllResults() {
+    try {
+        const response = await fetch(`${API_BASE}/students`);
+        const students = await response.json();
+        
+        if (students.length === 0) {
+            showStatus('No students registered', 'error');
+            return;
+        }
+        
+        // Show loading modal
+        loadingModal.classList.remove('hidden');
+        showStatus(`Fetching results for ${students.length} students...`, 'loading');
+        
+        // Fetch all results
+        const resultResponse = await fetch(`${API_BASE}/fetch-all-results`, {
+            method: 'POST'
+        });
+        
+        const resultData = await resultResponse.json();
+        
+        // Hide loading modal
+        loadingModal.classList.add('hidden');
+        
+        // Show results summary
+        showResultsSummary(resultData);
+        
+        // Reload students to show updated results
+        await loadStudents();
+        
+        showStatus(`✅ Successfully fetched ${resultData.success} results!`, 'success');
+        
+    } catch (error) {
+        console.error('Error:', error);
+        loadingModal.classList.add('hidden');
+        showStatus('Error fetching results. Please try again.', 'error');
+    }
+}
+
+// Fetch Single Result
+async function fetchSingleResult(studentId) {
+    try {
+        const response = await fetch(`${API_BASE}/fetch-result/${studentId}`, {
+            method: 'POST'
+        });
+        
+        const student = await response.json();
+        
+        if (response.ok) {
+            loadStudents();
+            alert(`Result fetched for ${student.name}`);
+        } else {
+            alert('Failed to fetch result');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error fetching result');
+    }
+}
+
+// Delete Student
+async function deleteStudent(studentId) {
+    if (!confirm('Are you sure you want to delete this student?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`${API_BASE}/students/${studentId}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            loadStudents();
+            alert('Student deleted successfully');
+        } else {
+            alert('Failed to delete student');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error deleting student');
+    }
+}
+
+// Show Results Summary
+function showResultsSummary(data) {
+    document.getElementById('totalStudents').textContent = data.total;
+    document.getElementById('successCount').textContent = data.success;
+    document.getElementById('failedCount').textContent = data.failed;
+    resultsSummary.classList.remove('hidden');
+}
+
+// Helper Functions
+function isValidDOB(dob) {
+    const regex = /^\d{2}\/\d{2}\/\d{4}$/;
+    if (!regex.test(dob)) return false;
+    
+    const [day, month, year] = dob.split('/').map(Number);
+    
+    if (month < 1 || month > 12) return false;
+    if (day < 1 || day > 31) return false;
+    if (year < 1900 || year > new Date().getFullYear()) return false;
+    
+    return true;
+}
+
+function showMessage(element, message, type) {
+    element.textContent = message;
+    element.className = `message ${type}`;
+    
+    setTimeout(() => {
+        element.className = 'message';
+    }, 5000);
+}
+
+function showStatus(message, type) {
+    fetchStatus.textContent = message;
+    fetchStatus.className = `status-message show ${type}`;
+}
+
+function getStatusIcon(status) {
+    switch(status) {
+        case 'success': return '✅';
+        case 'failed': return '❌';
+        case 'pending': return '⏳';
+        default: return '❓';
+    }
+}
+
+// Load students on page load
+document.addEventListener('DOMContentLoaded', loadStudents);
