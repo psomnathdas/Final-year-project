@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Madras University Bulk Result Checker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>📚 Madras University Result Checker</h1>
+                <p>Check all student results with one click!</p>
+            </div>
+        </header>
+
+        <main>
+            <!-- Registration Form Section -->
+            <section class="section form-section">
+                <h2>📝 Register Student</h2>
+                <form id="studentForm" class="form">
+                    <div class="form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" placeholder="Enter student name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regNumber">Registration Number *</label>
+                        <input type="text" id="regNumber" placeholder="e.g., 21XXXX..." required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dob">Date of Birth (DD/MM/YYYY) *</label>
+                        <input type="text" id="dob" placeholder="DD/MM/YYYY" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Add Student</button>
+                </form>
+                <div id="formMessage" class="message"></div>
+            </section>
+
+            <!-- Action Buttons -->
+            <section class="section action-section">
+                <div class="action-buttons">
+                    <button id="fetchAllBtn" class="btn btn-success btn-large">
+                        🚀 Fetch All Results (One Click!)
+                    </button>
+                    <button id="refreshBtn" class="btn btn-info">
+                        🔄 Refresh List
+                    </button>
+                </div>
+                <div id="fetchStatus" class="status-message"></div>
+            </section>
+
+            <!-- Students List Section -->
+            <section class="section students-section">
+                <h2>👥 Registered Students</h2>
+                <div id="studentsContainer" class="students-container">
+                    <p class="empty-message">No students registered yet. Add one above!</p>
+                </div>
+            </section>
+
+            <!-- Results Summary -->
+            <section id="resultsSummary" class="section results-summary hidden">
+                <h2>📊 Results Summary</h2>
+                <div class="summary-stats">
+                    <div class="stat-card">
+                        <h3>Total Students</h3>
+                        <p id="totalStudents" class="stat-number">0</p>
+                    </div>
+                    <div class="stat-card success">
+                        <h3>Results Found</h3>
+                        <p id="successCount" class="stat-number">0</p>
+                    </div>
+                    <div class="stat-card error">
+                        <h3>Failed</h3>
+                        <p id="failedCount" class="stat-number">0</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Made for Madras University Students | Final Year Project</p>
+        </footer>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="loadingModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="spinner"></div>
+            <p id="loadingText">Fetching results for all students...</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
